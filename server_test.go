@@ -10025,6 +10025,11 @@ func TestServerErrorHandlerHeaderErrorKinds(t *testing.T) {
 			raw:  "FOO\r\nHost: example.com\r\n\r\n",
 		},
 		{
+			name:    "request line without a protocol",
+			raw:     "GET /\r\nHost: example.com\r\nCookie: session=SECRET\r\n\r\n",
+			matches: ErrRequestFirstLineMissingSpace,
+		},
+		{
 			name:    "transfer coding that fasthttp doesn't read",
 			raw:     "POST / HTTP/1.1\r\nHost: example.com\r\nTransfer-Encoding: gzip, chunked\r\n\r\n",
 			matches: ErrUnsupportedTransferEncoding,
@@ -10066,10 +10071,13 @@ func TestServerErrorHandlerHeaderErrorKinds(t *testing.T) {
 				if handlerErr == nil {
 					t.Fatal("the ErrorHandler didn't get an error")
 				}
-				for _, sentinel := range []error{ErrUnsupportedRequestMethod, ErrUnsupportedTransferEncoding} {
+				for _, sentinel := range []error{ErrUnsupportedRequestMethod, ErrUnsupportedTransferEncoding, ErrRequestFirstLineMissingSpace} {
 					if got, want := errors.Is(handlerErr, sentinel), sentinel == tt.matches; got != want { //nolint:errorlint // which sentinel the row names
 						t.Fatalf("errors.Is(%q, %q) = %v. Expecting %v", handlerErr, sentinel, got, want)
 					}
+				}
+				if secure && strings.Contains(handlerErr.Error(), "SECRET") {
+					t.Fatalf("SecureErrorLogMessage left a secret in the error: %q", handlerErr)
 				}
 			})
 		}

@@ -6742,6 +6742,16 @@ func TestHeaderReadErrorKinds(t *testing.T) {
 			isNot:   []error{ErrUnsupportedRequestMethod},
 		},
 		{
+			// A request line with no protocol (no space after the URI) used to
+			// quote the whole header block even with SecureErrorLogMessage.
+			name:    "request line without a protocol",
+			raw:     "GET /\r\nHost: a\r\nCookie: session=SECRET\r\n\r\n",
+			message: fmt.Sprintf("cannot find whitespace in the first line of request %q", "GET /\r\nHost: a\r\nCookie: session=SECRET\r\n\r\n"),
+			secure:  ErrRequestFirstLineMissingSpace,
+			is:      []error{ErrRequestFirstLineMissingSpace},
+			isNot:   []error{ErrMissingRequestMethod, ErrUnsupportedRequestMethod},
+		},
+		{
 			name:    "request with a transfer coding that fasthttp doesn't read",
 			raw:     "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip, chunked\r\n\r\n",
 			message: `unsupported transfer-encoding: "gzip, chunked"`,

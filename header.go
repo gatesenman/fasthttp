@@ -830,6 +830,7 @@ var (
 	ErrReadingResponseHeaders        = errors.New("fasthttp: error when reading response headers")
 	ErrReadingResponseTrailer        = errors.New("fasthttp: error when reading response trailer")
 	ErrResponseFirstLineMissingSpace = errors.New("fasthttp: cannot find whitespace in the first line of response")
+	ErrRequestFirstLineMissingSpace  = errors.New("fasthttp: cannot find whitespace in the first line of request")
 	ErrUnexpectedStatusCodeChar      = errors.New("fasthttp: unexpected char at the end of status code")
 	ErrMissingRequestMethod          = errors.New("fasthttp: cannot find http request method")
 	ErrUnsupportedRequestMethod      = errors.New("fasthttp: unsupported http request method")
@@ -3798,7 +3799,10 @@ func (h *RequestHeader) parseFirstLine(buf []byte) (int, error) {
 	b = b[n+1:]
 	n = bytes.IndexByte(b, ' ')
 	if n < 0 {
-		return 0, fmt.Errorf("cannot find whitespace in the first line of request %q", buf)
+		if h.secureErrorLogMessage {
+			return 0, ErrRequestFirstLineMissingSpace
+		}
+		return 0, classifiedErrorf(ErrRequestFirstLineMissingSpace, "cannot find whitespace in the first line of request %q", buf)
 	}
 
 	protoStr := b[n+1:]
